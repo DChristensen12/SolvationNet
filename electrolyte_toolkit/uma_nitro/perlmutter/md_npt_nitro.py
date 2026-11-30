@@ -144,7 +144,21 @@ if (out / "ckpt.npz").exists():
     say(f"continuing from {step * a.dt / 1000:.1f} ps")
 
 settings = a.inference or ("nitro" if a.gpus == 1 else "multigpu")
-predictor = load_predict_unit(a.ckpt, inference_settings=settings, device=a.device, workers=a.gpus)
+for attempt in range(1, 6):  # Ray's local startup sometimes times out on a busy node; try again
+    try:
+        predictor = load_predict_unit(a.ckpt, inference_settings=settings, device=a.device, workers=a.gpus)
+        break
+    except Exception as e:
+        if "timed out during startup" not in str(e) or attempt == 5:
+            raise
+        say(f"Ray startup timed out (attempt {attempt} of 5); retrying in 60 s")
+        try:
+            import ray
+
+            ray.shutdown()
+        except Exception:
+            pass
+        time.sleep(60)
 atoms.calc = FAIRChemCalculator(predictor, task_name="omol")
 if "stress" not in atoms.calc.implemented_properties:
     say(f"{a.ckpt} gives no stress for the omol task, so NPT cannot run; use the D4rev checkpoint")
