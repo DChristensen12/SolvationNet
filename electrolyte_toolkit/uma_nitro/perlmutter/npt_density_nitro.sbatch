@@ -28,7 +28,8 @@
 SYS=${1:?usage: sbatch npt_density_nitro.sbatch <system, e.g. 079_DME-neat>}
 NREP=1       # replicas per system
 PS=100       # ps per replica
-GPUS=4       # GPUs per replica (one node); 1 runs the single-GPU nitro preset instead of multigpu
+GPUS=${GPUS:-4}  # GPUs per replica (one node); `GPUS=1 sbatch ...` runs the single-GPU nitro preset,
+                 # which needs no Ray, for systems whose 4-GPU runs keep failing at Ray startup
 MARGIN=300   # seconds before the job's end at which every replica checkpoints and stops
 CKPT=/global/homes/d/dchrist2/.cache/fairchem/models--facebook--UMA/snapshots/1f43bb7ff24084b72e8253f9e16fbac19320adae/checkpoints/uma-s-1p2p1-ft-d4rev.pt
 EXTRA=()                    # extra md_npt_nitro.py flags
